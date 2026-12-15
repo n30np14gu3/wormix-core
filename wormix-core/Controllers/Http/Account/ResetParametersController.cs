@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("account/reset/parameters")]
 public class ResetParametersController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameMessage, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameMessage, IGameSession? session)
     {
         //TODO: implement
         return PostRequest(gameMessage, session).ToObject<JObject>()?["data"]?.ToObject<ResetParametersResult>()!;

@@ -19,9 +19,9 @@ public abstract class HttpGameController : IGameController
         }
     }
 
-    public abstract ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session);
+    public abstract ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session);
 
-    protected JToken PostRequest(ISerializable gameMessage, TcpSession? session)
+    protected JToken PostRequest(ISerializable gameMessage, IGameSession? session)
     {
         return HttpProcessor.PostRequest(Url, gameMessage, session);
     }

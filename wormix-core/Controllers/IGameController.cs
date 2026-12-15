@@ -5,5 +5,5 @@ namespace wormix_core.Controllers;
 
 public interface IGameController
 {
-    ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session);
+    ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session);
 }

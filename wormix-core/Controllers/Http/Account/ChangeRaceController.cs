@@ -10,7 +10,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("account/buy/race")]
 public class ChangeRaceController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         JObject result = PostRequest(gameSerializable, session).ToObject<JObject>()!;
         return result["data"]!.ToObject<ChangeRaceResult>();

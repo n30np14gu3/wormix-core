@@ -9,7 +9,7 @@ using wormix_core.Server;
 
 namespace wormix_core.Session;
 
-public class TcpSession
+public class TcpSession : IGameSession
 {
     public readonly TcpServer Server;
 
@@ -142,6 +142,11 @@ public class TcpSession
             return;
 
         session.SendMessage(message);
+    }
+
+    public void UnregisterSession(Guid sessionId)
+    {
+        Server.UnregisterSession(sessionId);
     }
 
     protected virtual void OnConnected()

@@ -6,7 +6,7 @@ namespace wormix_core.Controllers.Static.Service;
 
 public class PingController : StaticDataController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         return new Pong();
     }

@@ -5,6 +5,6 @@ namespace wormix_core.Controllers.Redis;
 
 public abstract class RedisGameController : IGameController
 {
-    public abstract ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session);
+    public abstract ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session);
     
 }

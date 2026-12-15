@@ -7,7 +7,7 @@ namespace wormix_core.Controllers.Static.Account;
 
 public class NeedMoneyController : StaticDataController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         //Simple (not needed)
         return new NeedMoneyResult

@@ -4,7 +4,7 @@ namespace wormix_core.Configuration;
 
 public class ConfigParser
 {
-    private Dictionary<string, TcpServer?> _servers = new();
+    private Dictionary<string, IServer?> _servers = new();
     
     public void Parse(string configData)
     {
@@ -29,7 +29,7 @@ public class ConfigParser
             if (!server.Value.Enabled)
                 continue;
                 
-            _servers.TryAdd(server.Key, new Func<TcpServer?>(() =>
+            _servers.TryAdd(server.Key, new Func<IServer?>(() =>
             {
                 switch (server.Key)
                 {
@@ -61,6 +61,6 @@ public class ConfigParser
         }
     }
 
-    public Dictionary<string, TcpServer?> GetServers() => _servers;
+    public Dictionary<string, IServer?> GetServers() => _servers;
     
 }

@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Game;
 [ApiPost("game/get_arena")]
 public class ArenaController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         JObject result = PostRequest(gameSerializable, session).ToObject<JObject>()!;
         switch (result["type"]?.ToString())

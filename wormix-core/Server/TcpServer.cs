@@ -6,7 +6,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Server;
 
-public class TcpServer
+public class TcpServer : IServer
 {
     public const uint DefaultMaxPacketSize = 16 * 1024 * 1024;
 
@@ -14,7 +14,7 @@ public class TcpServer
 
     public readonly int Port;
 
-    public readonly EndPoint EndPoint;
+    public EndPoint EndPoint { get; }
 
     public readonly string Address;
 

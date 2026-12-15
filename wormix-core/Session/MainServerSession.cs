@@ -1,4 +1,5 @@
 ﻿using wormix_core.Controllers.Http.Account;
+using wormix_core.Controllers.Http.Achievements;
 using wormix_core.Controllers.Http.Game;
 using wormix_core.Controllers.Http.Info;
 using wormix_core.Controllers.Http.PvP;
@@ -6,6 +7,7 @@ using wormix_core.Controllers.Static.Account;
 using wormix_core.Controllers.Static.Service;
 using wormix_core.Handlers;
 using wormix_core.Handlers.Account;
+using wormix_core.Handlers.Achievements;
 using wormix_core.Handlers.Game;
 using wormix_core.Handlers.Info;
 using wormix_core.Handlers.PvP;
@@ -60,6 +62,8 @@ public class MainServerSession(TcpServer server) : TcpSession(server)
             
             
             {52, new WipeHandler(new SendWipeConfirmCodeBinarySerializer(), new SendWipeConfirmCodeController(), this)},
+
+            {57, new SyncInvestedAwardPointsHandler(new SyncInvestedAwardPointsBinarySerializer(), new SyncInvestedAwardPointsController(), this)},
             
             {58, new BuyUnlockMissionHandler(new BuyUnlockMissionBinarySerializer(), new BuyUnlockMissionController(), this)},
             

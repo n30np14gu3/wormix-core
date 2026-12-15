@@ -7,7 +7,7 @@ namespace wormix_core.Controllers.Static.Account;
 
 public class SendWipeConfirmCodeController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         return new SendWipeConfirmCodeResponse
         {
