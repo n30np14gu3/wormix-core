@@ -12,8 +12,7 @@ public class DistributePointsHandler(ICommandSerializer requestSerializer, IGame
     {
         if (requestMessage is DistributePoints)
         {
-            new DistributePointsResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new DistributePointsResultBinarySerializer());
         }
     }
 }

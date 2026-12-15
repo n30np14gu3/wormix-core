@@ -25,15 +25,13 @@ public class LoginHandler(ICommandSerializer requestSerializer, IGameController 
             {
                 Cache.InitCache(Client);
                 Client.SetToken(account.SessionKey);
-                EnterAccountBinarySerializer enterSerializer = new EnterAccountBinarySerializer();
-                enterSerializer.SerializeCommand(account, Client.GetStream());
+                Client.SendMessage(account, new EnterAccountBinarySerializer());
             }
             else //Error
             {
                 if (result is LoginError)
                 {
-                    LoginErrorBinarySerializer errorBinarySerializer = new LoginErrorBinarySerializer();
-                    errorBinarySerializer.SerializeCommand(result, Client.GetStream());
+                    Client.SendMessage(result, new LoginErrorBinarySerializer());
                 }
             
                 //If login error or banned - sleep & close connection 

@@ -13,8 +13,7 @@ public class DowngradeWeaponHandler(ICommandSerializer requestSerializer, IGameC
     {
         if (requestMessage is DowngradeWeapon)
         {
-            new DowngradeWeaponResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new DowngradeWeaponResultBinarySerializer());
         }
     }
 }

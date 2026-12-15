@@ -13,8 +13,7 @@ public class SearchTheHouseHandler(ICommandSerializer requestSerializer, IGameCo
     {
         if (requestMessage is SearchTheHouse)
         {
-            new SearchTheHouseResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new SearchTheHouseResultBinarySerializer());
         }
     }
 }

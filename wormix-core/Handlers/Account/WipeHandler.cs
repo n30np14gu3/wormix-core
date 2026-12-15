@@ -12,15 +12,13 @@ public class WipeHandler(ICommandSerializer requestSerializer, IGameController c
     {
         if (requestMessage is SendWipeConfirmCode)
         {
-            new SendWipeConfirmCodeResponseBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new SendWipeConfirmCodeResponseBinarySerializer());
             ((MainServerSession)Client).SetWipeRequest();
         }
         
         if (requestMessage is WipeProfile && ((MainServerSession)Client).WipeRequested())
         {
-            new WipeProfileResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new WipeProfileResultBinarySerializer());
             
         }
     }

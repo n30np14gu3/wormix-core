@@ -13,8 +13,7 @@ public class AddToGroupHandler(ICommandSerializer requestSerializer, IGameContro
     {
         if (requestMessage is AddToGroup)
         {
-            new AddToGroupResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new AddToGroupResultBinarySerializer());
         }
     }
 }

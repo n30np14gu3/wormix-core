@@ -13,8 +13,7 @@ public class ReorderGroupHandler(ICommandSerializer requestSerializer, IGameCont
     {
         if (requestMessage is ReorderGroup)
         {
-            new ReorderGroupResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new ReorderGroupResultBinarySerializer());
         }
     }
 }

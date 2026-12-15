@@ -17,7 +17,7 @@ public class SelectStuffHandler(ICommandSerializer requestSerializer, IGameContr
         {
             ISerializable response = MessageController.ProcessMessage(selectStuffRequest, Client);
             if (response is SelectStuffResult result)
-                new SelectStuffResultBinarySerializer().SerializeCommand(result, Client.GetStream());
+                Client.SendMessage(result, new SelectStuffResultBinarySerializer());
         }
     }
 }

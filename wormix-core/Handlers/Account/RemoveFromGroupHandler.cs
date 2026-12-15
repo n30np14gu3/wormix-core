@@ -13,8 +13,7 @@ public class RemoveFromGroupHandler(ICommandSerializer requestSerializer, IGameC
     {
         if (requestMessage is RemoveFromGroup)
         {
-            new RemoveFromGroupResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new RemoveFromGroupResultBinarySerializer());
         }
     }
 }

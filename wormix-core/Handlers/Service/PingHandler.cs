@@ -11,9 +11,9 @@ public class PingHandler(ICommandSerializer requestSerializer, IGameController c
     protected override void Process()
     {
         //Sending PONG
-        new PongBinarySerializer()
-            .SerializeCommand(
-                MessageController.ProcessMessage(requestMessage!, Client), 
-                Client.GetStream());
+        Client.SendMessage(
+            MessageController.ProcessMessage(requestMessage!, Client),
+            new PongBinarySerializer()
+        );
     }
 }

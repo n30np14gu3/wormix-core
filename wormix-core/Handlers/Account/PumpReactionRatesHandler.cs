@@ -13,8 +13,7 @@ public class PumpReactionRatesHandler(ICommandSerializer requestSerializer, IGam
     {
         if (requestMessage is PumpReactionRates)
         {
-            new PumpReactionRatesResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new PumpReactionRatesResultBinarySerializer());
         }
     }
 }

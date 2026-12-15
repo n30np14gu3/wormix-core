@@ -17,8 +17,7 @@ public class ShopHandler(ICommandSerializer requestSerializer, IGameController c
             if (shopItems.ShopItems.Count != 0)
             {
                 ShopResult result = (ShopResult)MessageController.ProcessMessage(shopItems, Client);
-                ShopResultBinarySerializer serializer = new ShopResultBinarySerializer();
-                serializer.SerializeCommand(result, Client.GetStream());
+                Client.SendMessage(result, new ShopResultBinarySerializer());
 
                 Console.WriteLine($"Add new {result.Weapons.Count} items");
             }

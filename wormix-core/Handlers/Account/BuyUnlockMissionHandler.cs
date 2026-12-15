@@ -13,8 +13,7 @@ public class BuyUnlockMissionHandler(ICommandSerializer requestSerializer, IGame
     {
         if (requestMessage is BuyUnlockMission)
         {
-            new BuyUnlockMissionResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new BuyUnlockMissionResultBinarySerializer());
         }
     }
 }

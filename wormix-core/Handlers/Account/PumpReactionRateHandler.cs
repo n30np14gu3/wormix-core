@@ -13,11 +13,10 @@ public class PumpReactionRateHandler(ICommandSerializer requestSerializer, IGame
     {
         if (requestMessage is PumpReactionRate)
         {
-            new PumpReactionRateResultBinarySerializer()
-                .SerializeCommand(
-                    MessageController.ProcessMessage(requestMessage, Client),
-                    Client.GetStream()
-                    );
+            Client.SendMessage(
+                MessageController.ProcessMessage(requestMessage, Client),
+                new PumpReactionRateResultBinarySerializer()
+            );
         }
     }
 }

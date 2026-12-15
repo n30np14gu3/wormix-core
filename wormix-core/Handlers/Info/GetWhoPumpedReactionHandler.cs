@@ -13,7 +13,7 @@ public class GetWhoPumpedReactionHandler(ICommandSerializer requestSerializer, I
     {
         if (requestMessage is GetWhoPumpedReaction)
         {
-            new WhoPumpedReactionResultBinarySerializer().SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new WhoPumpedReactionResultBinarySerializer());
         }
     }
 }

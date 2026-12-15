@@ -9,7 +9,7 @@ public struct ReorderGroup() : ISerializable
     public uint GetSize()
     {
         return (uint)(
-            2 + ReorderedWormGroup.Count * 2
+            2 + ReorderedWormGroup.Count * 4
         );
     }
 

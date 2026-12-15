@@ -27,7 +27,7 @@ public class ArenaHandler(ICommandSerializer requestSerializer, IGameController 
             if (serializer == null)
                 throw new Exception("Can't get serializer for GetArena message");
         
-            serializer.SerializeCommand(arena, Client.GetStream());
+            Client.SendMessage(arena, serializer);
         }
 
 

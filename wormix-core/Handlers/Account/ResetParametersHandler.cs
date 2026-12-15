@@ -15,7 +15,7 @@ public class ResetParametersHandler(ICommandSerializer requestSerializer, IGameC
         if (requestMessage is ResetParameters resetRequest)
         {
             ISerializable result = MessageController.ProcessMessage(resetRequest, Client);
-            new ResetParametersResultBinarySerializer().SerializeCommand(result, Client.GetStream());
+            Client.SendMessage(result, new ResetParametersResultBinarySerializer());
         }
     }
 }

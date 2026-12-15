@@ -34,13 +34,25 @@ public class ConfigParser
                 switch (server.Key)
                 {
                     case "main":
-                        return new MainServer(serverAddress, server.Value.Port);
+                        return new MainServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                     case "policy":
-                        return new DomainPolicyServer(serverAddress, server.Value.Port);
+                        return new DomainPolicyServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                     case "pvp":
-                        return new PvpServer(serverAddress, server.Value.Port);
+                        return new PvpServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                     case "achievements":
-                        return new AchievementsServer(serverAddress, server.Value.Port);
+                        return new AchievementsServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                 }
 
                 return null;

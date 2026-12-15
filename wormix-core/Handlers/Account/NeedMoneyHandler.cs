@@ -13,8 +13,7 @@ public class NeedMoneyHandler(ICommandSerializer requestSerializer, IGameControl
     {
         if (requestMessage is NeedMoney)
         {
-            new NeedMoneyResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new NeedMoneyResultBinarySerializer());
         }
     }
 }

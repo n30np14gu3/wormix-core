@@ -8,7 +8,7 @@ public struct PumpReactionRates() : ISerializable
     
     public uint GetSize()
     {
-        return (uint)(FriendsIds.Count * 4);
+        return (uint)(2 + FriendsIds.Count * 4);
     }
 
     public void Serialize(Stream output)

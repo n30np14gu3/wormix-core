@@ -15,8 +15,7 @@ public class StartBattleHandler(ICommandSerializer requestSerializer, IGameContr
         if (requestMessage is StartBattle startBattleRequest)
         {
             ISerializable result = MessageController.ProcessMessage(startBattleRequest, Client);
-            StartBattleResultBinarySerializer serializer = new StartBattleResultBinarySerializer();
-            serializer.SerializeCommand(result, Client.GetStream());
+            Client.SendMessage(result, new StartBattleResultBinarySerializer());
         }
     }
 }

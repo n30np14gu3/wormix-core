@@ -11,7 +11,7 @@ public struct BuyBattle(int moneyType = -1) : ISerializable
     
     public uint GetSize()
     {
-        return 0;
+        return 4;
     }
 
     public void Serialize(Stream output)

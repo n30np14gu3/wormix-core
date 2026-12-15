@@ -17,8 +17,7 @@ public class LoginController : HttpGameController
             case "EnterAccount":
                 if (!string.IsNullOrWhiteSpace(result["old_session"]?.ToString()))
                 {
-                    var oldSession = session!.Server.FindSession(Guid.Parse(result["old_session"]!.ToString()));
-                    oldSession?.StopSession();
+                    session!.Server.UnregisterSession(Guid.Parse(result["old_session"]!.ToString()));
                 }
                 return result["data"]!.ToObject<EnterAccount>();
             case "LoginError":

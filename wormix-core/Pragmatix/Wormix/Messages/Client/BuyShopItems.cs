@@ -11,8 +11,7 @@ public struct BuyShopItems() : ISerializable
     public uint GetSize()
     {
         return (uint)(
-            2 + //ShopItemsSize
-            2 + ShopItems.Sum((x) => x.GetSize() + 2) //ShopItems[]
+            2 + ShopItems.Sum((x) => x.GetSize() + 2) //ShopItemsSize + ShopItems[]
         );
     }
 

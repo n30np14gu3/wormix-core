@@ -13,8 +13,7 @@ public class UpgradeWeaponHandler(ICommandSerializer requestSerializer, IGameCon
     {
         if (requestMessage is UpgradeWeapon)
         {
-            new UpgradeWeaponResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new UpgradeWeaponResultBinarySerializer());
         }
     }
 }

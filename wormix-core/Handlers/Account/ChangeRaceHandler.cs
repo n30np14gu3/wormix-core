@@ -14,8 +14,7 @@ public class ChangeRaceHandler(ICommandSerializer requestSerializer, IGameContro
     {
         if (requestMessage is ChangeRace changeRace)
         {
-            new ChangeRaceResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(changeRace, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(changeRace, Client), new ChangeRaceResultBinarySerializer());
         }
     }
 }

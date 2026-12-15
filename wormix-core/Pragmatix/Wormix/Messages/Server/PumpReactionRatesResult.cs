@@ -11,7 +11,7 @@ public struct PumpReactionRatesResult() : ISerializable
     public uint GetSize()
     {
         return (uint)(
-            2 + PumpedFriends.Count * PumpedFriends.Sum(x => x.GetSize() + 2)); //PumpedFriends[]
+            2 + PumpedFriends.Sum(x => x.GetSize() + 2)); //PumpedFriends[]
     }
 
     public void Serialize(Stream output)

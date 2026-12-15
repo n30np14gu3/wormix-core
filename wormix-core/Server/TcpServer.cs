@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using wormix_core.Extensions;
@@ -8,72 +8,38 @@ namespace wormix_core.Server;
 
 public class TcpServer
 {
-    /// <summary>
-    /// Server ID
-    /// </summary>
+    public const uint DefaultMaxPacketSize = 16 * 1024 * 1024;
+
     public readonly Guid Id;
 
-    /// <summary>
-    /// Server listen port
-    /// </summary>
     public readonly int Port;
-    
-    /// <summary>
-    /// Server listen endpoint
-    /// </summary>
+
     public readonly EndPoint EndPoint;
-    
-    /// <summary>
-    /// Server listen ip address
-    /// </summary>
+
     public readonly string Address;
 
-    /// <summary>
-    /// Server sessions
-    /// </summary>
     protected ConcurrentDictionary<Guid, TcpSession> Sessions = new();
-    
-    
+
     public bool IsRunning { get; private set; }
-    
-    /// <summary>
-    /// Server TCP listener
-    /// </summary>
+
+    public uint MaxPacketSize { get; init; } = DefaultMaxPacketSize;
+
     private readonly TcpListener _listener;
-    
-    #region cctors
-    /// <summary>
-    /// Initialize TCP server with a given IP address and port number
-    /// </summary>
-    /// <param name="address">IP address</param>
-    /// <param name="port">Port number</param>
+
+    private readonly CancellationTokenSource _serverCancellation = new();
+
+    private Task? _listenTask;
+
+    private int _stopRequested;
+
     public TcpServer(IPAddress address, int port) : this(new IPEndPoint(address, port)) {}
-    
-    /// <summary>
-    /// Initialize TCP server with a given IP address and port number
-    /// </summary>
-    /// <param name="address">IP address</param>
-    /// <param name="port">Port number</param>
+
     public TcpServer(string address, int port) : this(new IPEndPoint(IPAddress.Parse(address), port)) {}
-    
-    /// <summary>
-    /// Initialize TCP server with a given DNS endpoint
-    /// </summary>
-    /// <param name="endpoint">DNS endpoint</param>
+
     public TcpServer(DnsEndPoint endpoint) : this(endpoint, endpoint.Host, endpoint.Port) {}
-    
-    /// <summary>
-    /// Initialize TCP server with a given IP endpoint
-    /// </summary>
-    /// <param name="endpoint">IP endpoint</param>
+
     public TcpServer(IPEndPoint endpoint) : this(endpoint, endpoint.Address.ToString(), endpoint.Port) {}
-    
-    /// <summary>
-    /// Initialize TCP server with a given endpoint, address and port
-    /// </summary>
-    /// <param name="endpoint">Endpoint</param>
-    /// <param name="address">Server address</param>
-    /// <param name="port">Server port</param>
+
     private TcpServer(EndPoint endpoint, string address, int port)
     {
         Port = port;
@@ -82,15 +48,41 @@ public class TcpServer
         Id = Guid.NewGuid();
         _listener = new TcpListener((IPEndPoint)endpoint);
     }
-    #endregion
 
     public void Start()
     {
+        if (IsRunning)
+            return;
+        if (_stopRequested != 0)
+            throw new InvalidOperationException("Server was stopped");
+
         _listener.Start();
         IsRunning = true;
-        BeginListen();
+        _listenTask = BeginListen();
     }
-    
+
+    public void Stop()
+    {
+        if (Interlocked.Exchange(ref _stopRequested, 1) != 0)
+            return;
+
+        IsRunning = false;
+        _serverCancellation.Cancel();
+        _listener.Stop();
+
+        try
+        {
+            _listenTask?.GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            ColorPrint.WriteLine($"{this} listener stop error: {ex.Message}", ConsoleColor.Red);
+        }
+
+        foreach (Guid sessionId in Sessions.Keys)
+            UnregisterSession(sessionId);
+    }
+
     public TcpSession? FindSession(Guid id)
     {
         return Sessions.TryGetValue(id, out TcpSession? session) ? session : null;
@@ -98,12 +90,8 @@ public class TcpServer
 
     public void UnregisterSession(Guid id)
     {
-        var session = FindSession(id);
-        if(session == null)
-            return;
-        
-        session.StopSession();
-        Sessions.TryRemove(id, out TcpSession? _);
+        if (Sessions.TryRemove(id, out TcpSession? session))
+            session.StopSession();
     }
 
     public void BroadcastMessage(byte[] message)
@@ -111,27 +99,55 @@ public class TcpServer
         foreach (var client in Sessions)
             client.Value.SendMessage(message);
     }
-    
-    private async void BeginListen()
+
+    private async Task BeginListen()
     {
         while (IsRunning)
         {
+            TcpClient? newClient = null;
+            TcpSession? session = null;
+            Guid sessionId = Guid.NewGuid();
             try
             {
-                TcpClient newClient = await _listener.AcceptTcpClientAsync();
-                Guid sessionId = Guid.NewGuid();
-                Sessions.TryAdd(sessionId, CreateSession());
+                newClient = await _listener.AcceptTcpClientAsync(_serverCancellation.Token);
+                session = CreateSession();
+                session.SetupSession(sessionId, newClient);
 
-                FindSession(sessionId)?.SetupSession(sessionId, newClient);
-                FindSession(sessionId)?.StartSession();
+                if (!Sessions.TryAdd(sessionId, session))
+                    throw new InvalidOperationException($"Duplicate session id {sessionId}");
+
+                newClient = null;
+                session.StartSession();
+            }
+            catch (OperationCanceledException) when (_serverCancellation.IsCancellationRequested)
+            {
+                newClient?.Close();
+                break;
             }
             catch (Exception ex)
             {
-                ColorPrint.WriteLine($"{this} session accept error: {ex.Message}", ConsoleColor.Red);
+                newClient?.Close();
+                if (session != null)
+                {
+                    Sessions.TryRemove(sessionId, out TcpSession? _);
+                    session.StopSession();
+                }
+
+                if (IsRunning)
+                {
+                    ColorPrint.WriteLine($"{this} session accept error: {ex.Message}", ConsoleColor.Red);
+                    try
+                    {
+                        await Task.Delay(100, _serverCancellation.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                    }
+                }
             }
         }
     }
-    
+
     protected virtual TcpSession CreateSession()
     {
         return new TcpSession(this);

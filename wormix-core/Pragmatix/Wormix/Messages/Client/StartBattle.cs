@@ -8,7 +8,7 @@ public struct StartBattle : ISerializable
 
     public uint GetSize()
     {
-        return 4;
+        return 2;
     }
 
     public void Serialize(Stream output)

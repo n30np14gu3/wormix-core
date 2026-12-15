@@ -12,7 +12,7 @@ public struct ProfileDoubleKeyStructure : ISerializable
     {
         return (uint)(
             4 //LongId
-            + 2 + StringId.Length //StringId
+            + 2 + StringId.GetUTF8Length() //StringId
             );
     }
 

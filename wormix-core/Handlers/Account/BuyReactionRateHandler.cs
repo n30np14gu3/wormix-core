@@ -13,8 +13,7 @@ public class BuyReactionRateHandler(ICommandSerializer requestSerializer, IGameC
     {
         if (requestMessage is BuyReactionRate)
         {
-            new BuyReactionRateResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new BuyReactionRateResultBinarySerializer());
         }
     }
 }

@@ -8,11 +8,13 @@ public class PvpSession(TcpServer server) : TcpSession(server)
     
     protected override void OnConnected()
     {
+        base.OnConnected();
         Console.WriteLine($"[{Id}] {sessionClient} Connected");
     }
 
     protected override void OnDisconnected()
     {
+        base.OnDisconnected();
         Console.WriteLine($"[{Id}] {sessionClient} Disconnected");
     }
 

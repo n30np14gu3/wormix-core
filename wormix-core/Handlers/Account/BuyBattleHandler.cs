@@ -13,8 +13,7 @@ public class BuyBattleHandler(ICommandSerializer requestSerializer, IGameControl
     {
         if (requestMessage is BuyBattle)
         {
-            new BuyBattleResultBinarySerializer()
-                .SerializeCommand(MessageController.ProcessMessage(requestMessage, Client), Client.GetStream());
+            Client.SendMessage(MessageController.ProcessMessage(requestMessage, Client), new BuyBattleResultBinarySerializer());
         }
     }
 }

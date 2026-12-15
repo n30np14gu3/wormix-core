@@ -17,7 +17,7 @@ public struct BonusDaysStructure() : ISerializable
                 4 
                 + 4
                 + 4 
-                + 2 + BonusMessage.Length
+                + 2 + BonusMessage.GetUTF8Length()
             );
     }
 

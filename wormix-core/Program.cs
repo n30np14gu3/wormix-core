@@ -77,5 +77,8 @@ abstract class Program
         Thread.Sleep(3000);
         //Console.Clear();
         gui.GuiLoop();
+
+        foreach (var server in parser.GetServers())
+            server.Value?.Stop();
     }
 }
