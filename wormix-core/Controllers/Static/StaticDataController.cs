@@ -5,5 +5,5 @@ namespace wormix_core.Controllers.Static;
 
 public abstract class StaticDataController : IGameController
 {
-    public abstract ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session);
+    public abstract ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session);
 }

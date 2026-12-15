@@ -1,11 +1,13 @@
-﻿using System.Text;
+using System.Text;
 using wormix_core.Server;
 
 namespace wormix_core.Session;
 
 public class DomainPolicySession(TcpServer server) : TcpSession(server)
 {
-    private const string _defaultPolicy = 
+    private const string PolicyRequest = "<policy-file-request/>\0";
+
+    private const string _defaultPolicy =
         "<?xml version=\"1.0\"?>\n<cross-domain-policy>\n" +
         "<site-control permitted-cross-domain-policies=\"all\"/>\n" +
         "<allow-http-request-headers-from domain=\"*\" headers=\"*\" secure=\"false\"/>\n" +
@@ -13,12 +15,21 @@ public class DomainPolicySession(TcpServer server) : TcpSession(server)
 
     protected override void OnMessage(Stream dataStream)
     {
-        if(sessionClient == null)
-            return;
-        byte[] policy = new byte[sessionClient.Available];
-        sessionClient.Client.Receive(policy);
+        byte[] request = new byte[PolicyRequest.Length];
+        int received = 0;
+        while (received < request.Length)
+        {
+            int read = dataStream.Read(request, received, request.Length - received);
+            if (read == 0)
+                throw new EndOfStreamException("Incomplete policy request");
+
+            received += read;
+        }
+
+        if (Encoding.UTF8.GetString(request) != PolicyRequest)
+            throw new InvalidDataException("Invalid policy request");
+
         SendMessage(Encoding.UTF8.GetBytes(_defaultPolicy));
-        Thread.Sleep(1000);
-        sessionClient.Close(); //Close after sending
+        CloseSession();
     }
 }

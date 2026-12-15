@@ -8,7 +8,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Account;
 
-public class SelectStuffHandler(ICommandSerializer requestSerializer, IGameController controller, TcpSession session) :
+public class SelectStuffHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session) :
     GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
@@ -17,7 +17,7 @@ public class SelectStuffHandler(ICommandSerializer requestSerializer, IGameContr
         {
             ISerializable response = MessageController.ProcessMessage(selectStuffRequest, Client);
             if (response is SelectStuffResult result)
-                new SelectStuffResultBinarySerializer().SerializeCommand(result, Client.GetStream());
+                Client.SendMessage(result, new SelectStuffResultBinarySerializer());
         }
     }
 }

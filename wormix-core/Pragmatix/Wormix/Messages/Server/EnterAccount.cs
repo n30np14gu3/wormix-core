@@ -26,7 +26,7 @@ public struct EnterAccount() : ISerializable
                    + 2 + DailyBonusStructure.GetSize() // DailyBonusStructure
                    + 2 // OnlineFriends
                    + 2 // Friends
-                   + 2 + SessionKey.Length // SessionKey
+                   + 2 + SessionKey.GetUTF8Length() // SessionKey
                    + 1 // IsBonusDay
                    + (IsBonusDay ? 2 + BonusDaysStructure.GetSize() : 0) //BonusDaysStructure
                    + 1 // AvailableSearchKeys

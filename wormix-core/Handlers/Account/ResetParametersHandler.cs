@@ -7,7 +7,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Account;
 
-public class ResetParametersHandler(ICommandSerializer requestSerializer, IGameController controller, TcpSession session) : 
+public class ResetParametersHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session) :
     GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
@@ -15,7 +15,7 @@ public class ResetParametersHandler(ICommandSerializer requestSerializer, IGameC
         if (requestMessage is ResetParameters resetRequest)
         {
             ISerializable result = MessageController.ProcessMessage(resetRequest, Client);
-            new ResetParametersResultBinarySerializer().SerializeCommand(result, Client.GetStream());
+            Client.SendMessage(result, new ResetParametersResultBinarySerializer());
         }
     }
 }

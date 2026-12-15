@@ -7,7 +7,7 @@ namespace wormix_core.Controllers.Http.Game;
 [ApiPost("game/end_battle")]
 public class EndBattleController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
        PostRequest(gameSerializable, session);
         return null!;

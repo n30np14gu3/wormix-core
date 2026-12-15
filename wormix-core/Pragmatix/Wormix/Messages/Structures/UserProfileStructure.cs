@@ -42,7 +42,7 @@ public struct UserProfileStructure() : ISerializable
             
             + 4 //ReactionRate
             
-            + 2 + SocialId.Length
+            + 2 + SocialId.GetUTF8Length()
             
             + 2 //RecipesLength
             + 2 * Recipes.Count //Recipes[]

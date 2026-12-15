@@ -5,7 +5,7 @@ namespace wormix_core.Controllers.Http.PvP;
 
 public class BattleLoginController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         throw new NotImplementedException();
     }

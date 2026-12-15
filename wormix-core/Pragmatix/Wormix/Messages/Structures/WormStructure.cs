@@ -27,7 +27,7 @@ public struct WormStructure : ISerializable
                 + 4 //Level
                 + 4 //Experience
                 + 2 //Hat
-                + 2 + SocialOwnerId.Length
+                + 2 + SocialOwnerId.GetUTF8Length()
             );
     }
 

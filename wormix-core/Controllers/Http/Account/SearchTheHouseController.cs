@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("house/search")]
 public class SearchTheHouseController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         JObject result = PostRequest(gameSerializable, session).ToObject<JObject>()!;
         return result["data"]!.ToObject<SearchTheHouseResult>();

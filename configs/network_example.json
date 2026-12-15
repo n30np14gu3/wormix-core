@@ -4,23 +4,28 @@
   "servers": {
     "policy": {
       "port": 843,
-      "enabled": true
+      "enabled": true,
+      "maxPacketSize": 16777216
     },
     "main": {
       "port": 49197,
-      "enabled": true
+      "enabled": true,
+      "maxPacketSize": 16777216
     },
     "pvp": {
       "port": 49298,
-      "enabled": true
+      "enabled": true,
+      "maxPacketSize": 16777216
     },
     "achievements": {
       "port": 49299,
-      "enabled": true
+      "enabled": true,
+      "maxPacketSize": 16777216
     },
     "clan": {
       "port": 49300,
-      "enabled": true
+      "enabled": true,
+      "maxPacketSize": 16777216
     }
   },
   

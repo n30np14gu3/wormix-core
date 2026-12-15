@@ -8,7 +8,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Game;
 
-public class ArenaHandler(ICommandSerializer requestSerializer, IGameController controller, TcpSession session) : 
+public class ArenaHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session) :
     GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
@@ -27,7 +27,7 @@ public class ArenaHandler(ICommandSerializer requestSerializer, IGameController 
             if (serializer == null)
                 throw new Exception("Can't get serializer for GetArena message");
         
-            serializer.SerializeCommand(arena, Client.GetStream());
+            Client.SendMessage(arena, serializer);
         }
 
 

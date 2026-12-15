@@ -7,7 +7,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Account;
 
-public class ShopHandler(ICommandSerializer requestSerializer, IGameController controller, TcpSession session): 
+public class ShopHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session):
     GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
@@ -17,8 +17,7 @@ public class ShopHandler(ICommandSerializer requestSerializer, IGameController c
             if (shopItems.ShopItems.Count != 0)
             {
                 ShopResult result = (ShopResult)MessageController.ProcessMessage(shopItems, Client);
-                ShopResultBinarySerializer serializer = new ShopResultBinarySerializer();
-                serializer.SerializeCommand(result, Client.GetStream());
+                Client.SendMessage(result, new ShopResultBinarySerializer());
 
                 Console.WriteLine($"Add new {result.Weapons.Count} items");
             }

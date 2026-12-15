@@ -9,7 +9,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Account;
 
-public class LoginHandler(ICommandSerializer requestSerializer, IGameController controller, TcpSession session) : 
+public class LoginHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session) :
     GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
@@ -23,17 +23,15 @@ public class LoginHandler(ICommandSerializer requestSerializer, IGameController 
             ISerializable result = MessageController.ProcessMessage(loginRequest, Client);
             if (result is EnterAccount account) //OK
             {
-                Cache.InitCache(Client);
+                Cache.InitCache((TcpSession)Client);
                 Client.SetToken(account.SessionKey);
-                EnterAccountBinarySerializer enterSerializer = new EnterAccountBinarySerializer();
-                enterSerializer.SerializeCommand(account, Client.GetStream());
+                Client.SendMessage(account, new EnterAccountBinarySerializer());
             }
             else //Error
             {
                 if (result is LoginError)
                 {
-                    LoginErrorBinarySerializer errorBinarySerializer = new LoginErrorBinarySerializer();
-                    errorBinarySerializer.SerializeCommand(result, Client.GetStream());
+                    Client.SendMessage(result, new LoginErrorBinarySerializer());
                 }
             
                 //If login error or banned - sleep & close connection 

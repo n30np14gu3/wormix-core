@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("account/buy/mission")]
 public class BuyUnlockMissionController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         return PostRequest(gameSerializable, session).ToObject<JObject>()?["data"]?.ToObject<BuyUnlockMissionResult>()!;
     }

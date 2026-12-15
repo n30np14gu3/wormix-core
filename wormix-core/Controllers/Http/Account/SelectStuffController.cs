@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("account/select_stuff")]
 public class SelectStuffController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameMessage, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameMessage, IGameSession? session)
     {
         JObject result = PostRequest(gameMessage, session).ToObject<JObject>()!;
         return result["data"]!.ToObject<SelectStuffResult>();

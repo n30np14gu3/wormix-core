@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("account/buy/reaction")]
 public class BuyReactionRateController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         return PostRequest(gameSerializable, session).ToObject<JObject>()?["data"]?.ToObject<BuyReactionRateResult>()!;
     }

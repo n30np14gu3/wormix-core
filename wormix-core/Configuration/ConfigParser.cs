@@ -4,7 +4,7 @@ namespace wormix_core.Configuration;
 
 public class ConfigParser
 {
-    private Dictionary<string, TcpServer?> _servers = new();
+    private Dictionary<string, IServer?> _servers = new();
     
     public void Parse(string configData)
     {
@@ -29,18 +29,30 @@ public class ConfigParser
             if (!server.Value.Enabled)
                 continue;
                 
-            _servers.TryAdd(server.Key, new Func<TcpServer?>(() =>
+            _servers.TryAdd(server.Key, new Func<IServer?>(() =>
             {
                 switch (server.Key)
                 {
                     case "main":
-                        return new MainServer(serverAddress, server.Value.Port);
+                        return new MainServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                     case "policy":
-                        return new DomainPolicyServer(serverAddress, server.Value.Port);
+                        return new DomainPolicyServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                     case "pvp":
-                        return new PvpServer(serverAddress, server.Value.Port);
+                        return new PvpServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                     case "achievements":
-                        return new AchievementsServer(serverAddress, server.Value.Port);
+                        return new AchievementsServer(serverAddress, server.Value.Port)
+                        {
+                            MaxPacketSize = server.Value.MaxPacketSize
+                        };
                 }
 
                 return null;
@@ -49,6 +61,6 @@ public class ConfigParser
         }
     }
 
-    public Dictionary<string, TcpServer?> GetServers() => _servers;
+    public Dictionary<string, IServer?> GetServers() => _servers;
     
 }

@@ -28,7 +28,7 @@ public class LoginBinarySerializer : ICommandSerializer
         login.AuthKey = br.ReadUTF8();
         ushort idsCount = br.ReadUInt16Be();
         for(int i = 0; i < idsCount; i++)
-            login.Ids.Add(br.ReadUInt32());
+            login.Ids.Add(br.ReadUInt32Be());
         login.SocialCode = br.ReadByte();
         
         return login;

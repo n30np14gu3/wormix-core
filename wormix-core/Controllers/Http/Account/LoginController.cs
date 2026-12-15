@@ -9,7 +9,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("login")]
 public class LoginController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         JObject result = PostRequest(gameSerializable, session).ToObject<JObject>()!;
         switch (result["type"]!.ToString())
@@ -17,8 +17,7 @@ public class LoginController : HttpGameController
             case "EnterAccount":
                 if (!string.IsNullOrWhiteSpace(result["old_session"]?.ToString()))
                 {
-                    var oldSession = session!.Server.FindSession(Guid.Parse(result["old_session"]!.ToString()));
-                    oldSession?.StopSession();
+                    session!.UnregisterSession(Guid.Parse(result["old_session"]!.ToString()));
                 }
                 return result["data"]!.ToObject<EnterAccount>();
             case "LoginError":

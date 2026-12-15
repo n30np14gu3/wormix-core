@@ -7,7 +7,7 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Game;
 
-public class StartBattleHandler(ICommandSerializer requestSerializer, IGameController controller, TcpSession session) : 
+public class StartBattleHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session) :
     GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
@@ -15,8 +15,7 @@ public class StartBattleHandler(ICommandSerializer requestSerializer, IGameContr
         if (requestMessage is StartBattle startBattleRequest)
         {
             ISerializable result = MessageController.ProcessMessage(startBattleRequest, Client);
-            StartBattleResultBinarySerializer serializer = new StartBattleResultBinarySerializer();
-            serializer.SerializeCommand(result, Client.GetStream());
+            Client.SendMessage(result, new StartBattleResultBinarySerializer());
         }
     }
 }

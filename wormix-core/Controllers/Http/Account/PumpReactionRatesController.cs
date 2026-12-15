@@ -8,7 +8,7 @@ namespace wormix_core.Controllers.Http.Account;
 [ApiPost("house/pump_reactions")]
 public class PumpReactionRatesController : HttpGameController
 {
-    public override ISerializable ProcessMessage(ISerializable gameSerializable, TcpSession? session)
+    public override ISerializable ProcessMessage(ISerializable gameSerializable, IGameSession? session)
     {
         return PostRequest(gameSerializable, session).ToObject<JObject>()?["data"]?.ToObject<PumpReactionRatesResult>()!;
     }
