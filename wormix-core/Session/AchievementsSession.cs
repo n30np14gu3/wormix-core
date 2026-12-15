@@ -98,7 +98,12 @@ public class AchievementsSession : IGameSession
         {
             {
                 LoginCommandId,
-                new AchieveLoginHandler(new AchieveLoginBinarySerializer(), new AchieveLoginController(), this)
+                new AchieveLoginHandler(
+                    new AchieveLoginBinarySerializer(),
+                    new AchieveLoginController(),
+                    new GetAchievementsController(),
+                    this
+                )
             },
             {
                 3002,

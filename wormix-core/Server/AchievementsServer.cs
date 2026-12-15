@@ -11,6 +11,9 @@ public class AchievementsServer : IServer
 {
     public const string SessionIdHeader = "X-PRAGMATIX-CORP-SID";
     public const string Path = "/wormix_achievements/";
+    public const string DevPath = "/wormix_achieve_dev/";
+
+    private static readonly string[] Paths = [Path, DevPath];
 
     private readonly HttpListener _listener = new();
     private readonly CancellationTokenSource _cancellation = new();
@@ -40,7 +43,8 @@ public class AchievementsServer : IServer
             throw new InvalidOperationException("Server was stopped");
 
         string host = Address == "0.0.0.0" ? "+" : Address;
-        _listener.Prefixes.Add($"http://{host}:{Port}{Path}");
+        foreach (string path in Paths)
+            _listener.Prefixes.Add($"http://{host}:{Port}{path}");
         _listener.Start();
         IsRunning = true;
         _listenTask = Listen();
@@ -120,7 +124,7 @@ public class AchievementsServer : IServer
     {
         try
         {
-            if (context.Request.Url?.AbsolutePath != Path)
+            if (!Paths.Contains(context.Request.Url?.AbsolutePath))
             {
                 WriteTextResponse(context.Response, 404, "404 Not Found", false);
                 return;

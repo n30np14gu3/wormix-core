@@ -8,8 +8,12 @@ using wormix_core.Session;
 
 namespace wormix_core.Handlers.Achievements;
 
-public class AchieveLoginHandler(ICommandSerializer requestSerializer, IGameController controller, IGameSession session) :
-    GameMessageHandler(requestSerializer, controller, session)
+public class AchieveLoginHandler(
+    ICommandSerializer requestSerializer,
+    IGameController controller,
+    IGameController getAchievementsController,
+    IGameSession session
+) : GameMessageHandler(requestSerializer, controller, session)
 {
     protected override void Process()
     {
@@ -21,6 +25,17 @@ public class AchieveLoginHandler(ICommandSerializer requestSerializer, IGameCont
         {
             ((AchievementsSession)Client).RegisterSession(loginRequest, success);
             Client.SendMessage(success, new AchieveLoginSuccessBinarySerializer());
+
+            if (!loginRequest.SendAchievements)
+                return;
+
+            GetAchievements getAchievements = new()
+            {
+                ProfileId = loginRequest.Id,
+                InvestedAwardPoints = 0
+            };
+            ISerializable achievements = getAchievementsController.ProcessMessage(getAchievements, Client);
+            Client.SendMessage(achievements, new GetAchievementsResultBinarySerializer());
         }
         else if (result is AchieveLoginError error)
         {
