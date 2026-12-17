@@ -25,6 +25,8 @@ public class LoginHandler(ICommandSerializer requestSerializer, IGameController 
             {
                 Cache.InitCache((TcpSession)Client);
                 Client.SetToken(account.SessionKey);
+                if (Client is MainServerSession mainSession)
+                    mainSession.SetProfileId(loginRequest.Id);
                 Client.SendMessage(account, new EnterAccountBinarySerializer());
             }
             else //Error

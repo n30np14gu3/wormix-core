@@ -1,4 +1,5 @@
-﻿using wormix_core.Configuration;
+﻿using Serilog;
+using wormix_core.Configuration;
 using wormix_core.Gui;
 
 namespace wormix_core;
@@ -11,6 +12,16 @@ abstract class Program
     /// <param name="argv">argv[0] - path to json config</param>
     static void Main(string[] argv)
     {
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Debug()
+            .WriteTo.Console()
+            .WriteTo.File(
+                Path.Combine("logs", "pvp-.log"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14,
+                shared: true)
+            .CreateLogger();
+
         //Gui processor
         GuiProcessor gui = new();
         
@@ -80,5 +91,6 @@ abstract class Program
 
         foreach (var server in parser.GetServers())
             server.Value?.Stop();
+        Log.CloseAndFlush();
     }
 }
