@@ -8,6 +8,7 @@ Special thanks for
 * [Wormixtest](https://wormixtest.com)
 * BiosNop
 * JuneSomething (R.I.P.)
+* [Kimi](https://kimi.ai)
 
 ## Reversing & Analyzing tools
 
