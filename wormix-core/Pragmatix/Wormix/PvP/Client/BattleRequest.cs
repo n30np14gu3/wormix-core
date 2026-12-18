@@ -5,7 +5,7 @@ namespace wormix_core.Pragmatix.Wormix.PvP.Client;
 
 public struct BattleRequest() : ISerializable
 {
-    public string Host;
+    public string Host = "";
     public int Port;
 
     public uint MapId;

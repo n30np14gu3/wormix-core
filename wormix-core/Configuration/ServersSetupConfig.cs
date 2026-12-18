@@ -8,6 +8,8 @@ public class ServersSetupConfig
     public Dictionary<string, ServerConfig> Servers = new();
 
     public RedisConfiguration? Redis = new();
+
+    public PvpConfiguration Pvp = new();
     
     public string? ApiUrl;
 }
