@@ -22,6 +22,7 @@ public class ConfigParser
             throw new Exception("Can't find redis configuration");
 
         Config.RedisConfig = config.Redis;
+        Config.PvpConfig = config.Pvp;
         
         string serverAddress = config.Local ? "127.0.0.1" : "0.0.0.0";
         foreach (var server in config.Servers)

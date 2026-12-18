@@ -31,9 +31,13 @@
   
   "redis": {
     "host": "127.0.0.1",
-    "port": 6379
+    "port": 3205
   },
   
+  "pvp": {
+    "reconnectTimeoutSeconds": 60
+  },
+
   "ApiUrl": "http://127.0.0.1:8000/api/internal/"
   
 }

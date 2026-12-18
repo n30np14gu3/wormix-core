@@ -5,6 +5,7 @@ using wormix_core.Pragmatix.Wormix.Messages.Interfaces;
 using wormix_core.Pragmatix.Wormix.Messages.Client;
 using wormix_core.Pragmatix.Wormix.Messages.Server;
 using wormix_core.Pragmatix.Wormix.Serialization.Server;
+using wormix_core.Services.Pvp;
 using wormix_core.Session;
 
 namespace wormix_core.Handlers.Account;
@@ -25,6 +26,11 @@ public class LoginHandler(ICommandSerializer requestSerializer, IGameController 
             {
                 Cache.InitCache((TcpSession)Client);
                 Client.SetToken(account.SessionKey);
+                if (Client is MainServerSession mainSession)
+                {
+                    mainSession.SetProfileId(loginRequest.Id);
+                    PvpBattleManager.Instance.MainLoggedIn(mainSession, ref account);
+                }
                 Client.SendMessage(account, new EnterAccountBinarySerializer());
             }
             else //Error
