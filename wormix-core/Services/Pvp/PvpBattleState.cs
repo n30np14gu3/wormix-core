@@ -20,6 +20,7 @@ internal sealed class PvpBattleState
     public uint TurnNum = 1;
     public uint LastCommandNum;
     public bool Finished;
+    public Timer? OfferTimer;
     public PvpEndTurn? EndTurn;
     public PvpEndTurnResponse? EndTurnResponse;
     public PvpStartTurn? CurrentStartTurn;

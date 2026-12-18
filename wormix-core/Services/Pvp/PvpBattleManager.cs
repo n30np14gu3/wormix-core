@@ -5,6 +5,7 @@ using wormix_core.Controllers.Http.PvP;
 using wormix_core.Pragmatix.Flox.Serialization.Interfaces;
 using wormix_core.Pragmatix.Wormix.Messages.Client;
 using wormix_core.Pragmatix.Wormix.Messages.Interfaces;
+using wormix_core.Pragmatix.Wormix.Messages.Server;
 using wormix_core.Pragmatix.Wormix.PvP.Api;
 using wormix_core.Pragmatix.Wormix.PvP.Client;
 using wormix_core.Pragmatix.Wormix.PvP.Server;
@@ -23,7 +24,10 @@ public sealed class PvpBattleManager
     private readonly object _sync = new();
     private readonly Dictionary<uint, PvpQueueEntry> _queue = new();
     private readonly Dictionary<uint, PvpBattleState> _battles = new();
+    private readonly Dictionary<uint, PvpBattleState> _friendOffers = new();
+    private readonly Dictionary<uint, MainServerSession> _onlineSessions = new();
     private readonly Random _random = new();
+    private uint _nextFriendBattleId = 1_000_000_000;
     private readonly WagerMatchController _matchController = new();
     private readonly PvpLoginController _loginController = new();
     private readonly PvpFinishController _finishController = new();
@@ -35,6 +39,22 @@ public sealed class PvpBattleManager
     {
     }
 
+    public void MainLoggedIn(MainServerSession session, ref EnterAccount account)
+    {
+        lock (_sync)
+        {
+            session.SetProfile(account.UserProfileStructure);
+            _onlineSessions[session.ProfileId] = session;
+            HashSet<uint> onlineIds = _onlineSessions.Keys.ToHashSet();
+            account.UserProfileStructures = account.UserProfileStructures
+                .OrderByDescending(profile => onlineIds.Contains(profile.Id))
+                .ThenBy(profile => profile.Id)
+                .ToList();
+            account.OnlineFriends = (short)account.UserProfileStructures.Count(profile => onlineIds.Contains(profile.Id));
+            account.Friends = (short)account.UserProfileStructures.Count;
+        }
+    }
+
     public ISerializable? Enqueue(WagerBattleRequest request, MainServerSession session)
     {
         uint profileId = session.ProfileId;
@@ -43,7 +63,7 @@ public sealed class PvpBattleManager
 
         lock (_sync)
         {
-            if (_battles.Values.Any(battle => !battle.Finished && battle.Players.Any(player => player.ProfileId == profileId)))
+            if (HasActiveBattleOrOfferNoLock(profileId))
                 return Error(WagerBattleRequestError.Error);
 
             RemoveQueueNoLock(profileId);
@@ -149,6 +169,145 @@ public sealed class PvpBattleManager
         }
     }
 
+    public ISerializable? RequestFriend(BattleRequest request, MainServerSession session)
+    {
+        lock (_sync)
+        {
+            if (!uint.TryParse(request.EnemyId, out uint enemyId) || enemyId == session.ProfileId)
+                return new BattleRequestResult { Result = BattleRequestResult.EnemyIdNotFound };
+            if (!_onlineSessions.TryGetValue(enemyId, out MainServerSession? enemy))
+                return new BattleRequestResult { Result = BattleRequestResult.NotOnline };
+            if (IsBusyNoLock(session.ProfileId) || IsBusyNoLock(enemyId))
+                return new BattleRequestResult { Result = BattleRequestResult.Busy };
+
+            uint battleId = _nextFriendBattleId++;
+            PvpBattleState battle = new()
+            {
+                BattleId = battleId,
+                Wager = 0,
+                MapId = request.MapId,
+                Seed = request.Seed,
+                FirstPlayerId = session.ProfileId,
+                ActivePlayerId = session.ProfileId,
+                Host = request.Host,
+                Port = request.Port,
+                Reagents = new List<int>(),
+                Players = new List<PvpPlayerState>
+                {
+                    new()
+                    {
+                        ProfileId = session.ProfileId,
+                        PlayerNum = 0,
+                        MainSession = session,
+                        Profile = session.Profile
+                    },
+                    new()
+                    {
+                        ProfileId = enemyId,
+                        PlayerNum = 1,
+                        MainSession = enemy,
+                        Profile = enemy.Profile
+                    }
+                }
+            };
+            _friendOffers.Add(battleId, battle);
+            battle.OfferTimer = new Timer(_ => HandleFriendOfferTimeout(battleId), null,
+                Math.Max(1, Config.PvpConfig.ReconnectTimeoutSeconds) * 1000, Timeout.Infinite);
+
+            try
+            {
+                enemy.SendMessage(new BattleOffer
+                {
+                    Host = battle.Host,
+                    Port = battle.Port,
+                    MapId = battle.MapId,
+                    Seed = battle.Seed,
+                    BattleId = battle.BattleId,
+                    EnemyProfile = session.Profile,
+                    MyProfile = enemy.Profile
+                }, new BattleOfferBinarySerializer());
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(exception, "Friend PvP offer delivery failed: BattleId={BattleId}, TargetId={TargetId}", battleId, enemyId);
+                RemoveFriendOfferNoLock(battleId);
+                return new BattleRequestResult { Result = BattleRequestResult.NotOnline };
+            }
+
+            Log.Information("Friend PvP offer: BattleId={BattleId}, RequesterId={RequesterId}, TargetId={TargetId}, MapId={MapId}, Seed={Seed}",
+                battleId, session.ProfileId, enemyId, battle.MapId, battle.Seed);
+            return null;
+        }
+    }
+
+    public void ProcessFriendOfferResult(BattleOfferResult response, MainServerSession session)
+    {
+        lock (_sync)
+        {
+            if (!_friendOffers.TryGetValue(response.BattleId, out PvpBattleState? battle))
+                return;
+            PvpPlayerState requester = battle.Players[0];
+            PvpPlayerState target = battle.Players[1];
+            if (session.ProfileId != target.ProfileId || response.EnemyId != requester.ProfileId)
+                return;
+
+            RemoveFriendOfferNoLock(response.BattleId);
+            if (response.Result != BattleOfferResult.Agree)
+            {
+                int result = response.Result == BattleOfferResult.Busy ? BattleRequestResult.Busy : BattleRequestResult.Disagree;
+                SendMain(requester.MainSession, new BattleRequestResult { Result = result }, new BattleRequestResultBinarySerializer());
+                Log.Information("Friend PvP offer rejected: BattleId={BattleId}, TargetId={TargetId}, Result={Result}",
+                    battle.BattleId, target.ProfileId, result);
+                return;
+            }
+
+            if (!_onlineSessions.TryGetValue(requester.ProfileId, out MainServerSession? onlineRequester) ||
+                !ReferenceEquals(onlineRequester, requester.MainSession))
+            {
+                SendMain(target.MainSession, new CancelBattle
+                {
+                    SenderId = requester.ProfileId,
+                    EnemyId = target.ProfileId
+                }, new CancelBattleBinarySerializer());
+                return;
+            }
+
+            _battles.Add(battle.BattleId, battle);
+            foreach (PvpPlayerState player in battle.Players)
+            {
+                player.DisconnectedAt = DateTime.UtcNow;
+                ScheduleTimeoutNoLock(battle, player);
+            }
+            PersistBattle(battle);
+            SendMain(requester.MainSession, new BattleRequestResult
+            {
+                Result = BattleRequestResult.Agree,
+                BattleId = battle.BattleId,
+                EnemyProfile = target.Profile,
+                MyProfile = requester.Profile
+            }, new BattleRequestResultBinarySerializer());
+            Log.Information("Friend PvP accepted: BattleId={BattleId}, Players={Players}",
+                battle.BattleId, battle.Players.Select(player => player.ProfileId).ToArray());
+        }
+    }
+
+    public void CancelFriend(CancelBattle request, MainServerSession session)
+    {
+        lock (_sync)
+        {
+            if (request.SenderId != session.ProfileId)
+                return;
+            KeyValuePair<uint, PvpBattleState> offer = _friendOffers.FirstOrDefault(entry =>
+                entry.Value.Players[0].ProfileId == request.SenderId && entry.Value.Players[1].ProfileId == request.EnemyId);
+            if (offer.Value == null)
+                return;
+
+            RemoveFriendOfferNoLock(offer.Key);
+            SendMain(offer.Value.Players[1].MainSession, request, new CancelBattleBinarySerializer());
+            Log.Information("Friend PvP offer cancelled: BattleId={BattleId}, RequesterId={RequesterId}", offer.Key, request.SenderId);
+        }
+    }
+
     public ISerializable Login(BattleLogin request, PvpSession session)
     {
         return LoginInternal(request.Id, request.BattleId, request.AuthKey, 0, false, session);
@@ -251,6 +410,12 @@ public sealed class PvpBattleManager
                 }
             }
 
+            if (battle.Wager == 0)
+            {
+                Log.Information("Friend PvP EndBattle completed locally: BattleId={BattleId}, ProfileId={ProfileId}", battleId, player.ProfileId);
+                return new PvpInventoryResponse { Status = "OK", AlreadyProcessed = true };
+            }
+
             PvpInventoryResponse response = (PvpInventoryResponse)_endBattleController.ProcessMessage(request, session);
             Log.Information("PvP inventory processed: BattleId={BattleId}, ProfileId={ProfileId}, Weapons={Weapons}, Reagents={Reagents}, AlreadyProcessed={AlreadyProcessed}",
                 battleId, player.ProfileId, request.Items.Count, request.CollectedReagents.ToArray(), response.AlreadyProcessed);
@@ -262,6 +427,36 @@ public sealed class PvpBattleManager
     {
         if (session.ProfileId == 0)
             return;
+        lock (_sync)
+        {
+            if (_onlineSessions.TryGetValue(session.ProfileId, out MainServerSession? online) && ReferenceEquals(online, session))
+                _onlineSessions.Remove(session.ProfileId);
+
+            List<uint> offerIds = _friendOffers
+                .Where(entry => entry.Value.Players.Any(player => player.ProfileId == session.ProfileId))
+                .Select(entry => entry.Key)
+                .ToList();
+            foreach (uint battleId in offerIds)
+            {
+                PvpBattleState battle = _friendOffers[battleId];
+                PvpPlayerState requester = battle.Players[0];
+                PvpPlayerState target = battle.Players[1];
+                RemoveFriendOfferNoLock(battleId);
+                if (requester.ProfileId == session.ProfileId)
+                {
+                    SendMain(target.MainSession, new CancelBattle
+                    {
+                        SenderId = requester.ProfileId,
+                        EnemyId = target.ProfileId
+                    }, new CancelBattleBinarySerializer());
+                }
+                else
+                {
+                    SendMain(requester.MainSession, new BattleRequestResult { Result = BattleRequestResult.NotOnline },
+                        new BattleRequestResultBinarySerializer());
+                }
+            }
+        }
         Cancel(session.ProfileId);
     }
 
@@ -288,6 +483,53 @@ public sealed class PvpBattleManager
         }
     }
 
+    private bool HasActiveBattleOrOfferNoLock(uint profileId)
+    {
+        return _battles.Values.Any(battle => !battle.Finished && battle.Players.Any(player => player.ProfileId == profileId)) ||
+               _friendOffers.Values.Any(battle => battle.Players.Any(player => player.ProfileId == profileId));
+    }
+
+    private bool IsBusyNoLock(uint profileId)
+    {
+        return _queue.ContainsKey(profileId) || HasActiveBattleOrOfferNoLock(profileId);
+    }
+
+    private void RemoveFriendOfferNoLock(uint battleId)
+    {
+        if (!_friendOffers.Remove(battleId, out PvpBattleState? battle))
+            return;
+        battle.OfferTimer?.Dispose();
+        battle.OfferTimer = null;
+    }
+
+    private void HandleFriendOfferTimeout(uint battleId)
+    {
+        try
+        {
+            lock (_sync)
+            {
+                if (!_friendOffers.TryGetValue(battleId, out PvpBattleState? battle))
+                    return;
+                PvpPlayerState requester = battle.Players[0];
+                PvpPlayerState target = battle.Players[1];
+                RemoveFriendOfferNoLock(battleId);
+                SendMain(requester.MainSession, new BattleRequestResult { Result = BattleRequestResult.Busy },
+                    new BattleRequestResultBinarySerializer());
+                SendMain(target.MainSession, new CancelBattle
+                {
+                    SenderId = requester.ProfileId,
+                    EnemyId = target.ProfileId
+                }, new CancelBattleBinarySerializer());
+                Log.Information("Friend PvP offer timeout: BattleId={BattleId}, RequesterId={RequesterId}, TargetId={TargetId}",
+                    battleId, requester.ProfileId, target.ProfileId);
+            }
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Friend PvP offer timeout failed: BattleId={BattleId}", battleId);
+        }
+    }
+
     private ISerializable LoginInternal(uint profileId, uint battleId, string authKey, uint lastCommand, bool reconnect, PvpSession session)
     {
         lock (_sync)
@@ -300,14 +542,17 @@ public sealed class PvpBattleManager
             if (!reconnect && player.PvpSession != null)
                 return new BattleLoginError { Code = BattleLoginError.AlreadyInGame };
 
-            PvpLoginResponse response = (PvpLoginResponse)_loginController.ProcessMessage(new PvpLoginRequest
+            if (battle.Wager > 0)
             {
-                ProfileId = profileId,
-                BattleId = battleId,
-                AuthKey = authKey
-            }, player.MainSession);
-            if (!response.Allowed)
-                return new BattleLoginError { Code = BattleLoginError.IncorrectKey };
+                PvpLoginResponse response = (PvpLoginResponse)_loginController.ProcessMessage(new PvpLoginRequest
+                {
+                    ProfileId = profileId,
+                    BattleId = battleId,
+                    AuthKey = authKey
+                }, player.MainSession);
+                if (!response.Allowed)
+                    return new BattleLoginError { Code = BattleLoginError.IncorrectKey };
+            }
 
             PvpSession? previous = player.PvpSession;
             player.PvpSession = session;
@@ -482,13 +727,32 @@ public sealed class PvpBattleManager
         if (battle.Finished)
             return;
 
-        MainServerSession apiSession = battle.Players[0].MainSession;
-        PvpFinishResponse result = (PvpFinishResponse)_finishController.ProcessMessage(new PvpFinishRequest
+        PvpFinishResponse result;
+        if (battle.Wager == 0)
         {
-            BattleId = battle.BattleId,
-            WinnerId = winnerId,
-            Reason = reason
-        }, apiSession);
+            result = new PvpFinishResponse
+            {
+                BattleId = battle.BattleId,
+                WinnerId = winnerId,
+                Players = battle.Players.Select(player => new PvpFinishPlayer
+                {
+                    ProfileId = player.ProfileId,
+                    Outcome = winnerId == null ? 0 : player.ProfileId == winnerId ? 1 : -1,
+                    RatingDelta = 0,
+                    RatingAfter = player.Profile.Rating,
+                    MoneyDelta = 0
+                }).ToList()
+            };
+        }
+        else
+        {
+            result = (PvpFinishResponse)_finishController.ProcessMessage(new PvpFinishRequest
+            {
+                BattleId = battle.BattleId,
+                WinnerId = winnerId,
+                Reason = reason
+            }, battle.Players[0].MainSession);
+        }
 
         battle.Finished = true;
         foreach (PvpPlayerState player in battle.Players)
@@ -594,6 +858,22 @@ public sealed class PvpBattleManager
         {
             Log.Warning(exception, "PvP send failed: BattleId={BattleId}, ProfileId={ProfileId}, CommandId={CommandId}",
                 target.BattleId, target.ProfileId, serializer.GetCommandId());
+            target.CloseSession();
+        }
+    }
+
+    private static void SendMain(MainServerSession? target, ISerializable message, ICommandSerializer serializer)
+    {
+        if (target == null)
+            return;
+        try
+        {
+            target.SendMessage(message, serializer);
+        }
+        catch (Exception exception)
+        {
+            Log.Warning(exception, "Main send failed: ProfileId={ProfileId}, CommandId={CommandId}",
+                target.ProfileId, serializer.GetCommandId());
             target.CloseSession();
         }
     }

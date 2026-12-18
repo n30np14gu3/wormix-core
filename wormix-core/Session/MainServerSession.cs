@@ -13,6 +13,7 @@ using wormix_core.Handlers.Game;
 using wormix_core.Handlers.Info;
 using wormix_core.Handlers.PvP;
 using wormix_core.Handlers.Service;
+using wormix_core.Pragmatix.Wormix.Messages.Structures;
 using wormix_core.Pragmatix.Wormix.Serialization.Client;
 using wormix_core.Pragmatix.Wormix.Serialization.Wager;
 using wormix_core.Server;
@@ -26,7 +27,11 @@ public class MainServerSession(TcpServer server) : TcpSession(server)
 
     public uint ProfileId { get; private set; }
 
+    public UserProfileStructure Profile { get; private set; }
+
     public void SetProfileId(uint profileId) => ProfileId = profileId;
+
+    public void SetProfile(UserProfileStructure profile) => Profile = profile;
     
     public bool WipeRequested() => _wipeRequested;
 
@@ -54,6 +59,7 @@ public class MainServerSession(TcpServer server) : TcpSession(server)
             {15, new ResetParametersHandler(new ResetParametersBinarySerializer(), new ResetParametersController(), this)},
             
             {16, new PingHandler(new PingBinarySerializer(), new PingController(), this)},
+            {19, new GetRatingHandler(new GetRatingBinarySerializer(), new GetRatingController(), this)},
             
             {22, new ReorderGroupHandler(new ReorderGroupBinarySerializer(), new ReorderGroupController(), this)},
             
@@ -69,6 +75,7 @@ public class MainServerSession(TcpServer server) : TcpSession(server)
             
             
             {52, new WipeHandler(new SendWipeConfirmCodeBinarySerializer(), new SendWipeConfirmCodeController(), this)},
+            {54, new GetRatingHandler(new GetDailyRatingBinarySerializer(), new GetDailyRatingController(), this)},
 
             {57, new SyncInvestedAwardPointsHandler(new SyncInvestedAwardPointsBinarySerializer(), new SyncInvestedAwardPointsController(), this)},
             
@@ -84,6 +91,8 @@ public class MainServerSession(TcpServer server) : TcpSession(server)
             {88, new DowngradeWeaponHandler(new DowngradeWeaponBinarySerializer(), new DowngradeWeaponController(), this)},
             {1001, new BattleLoginHandler(new BattleLoginBinarySerializer(), new BattleLoginController(), this)},
             {1002, new BattleRequestHandler(new BattleRequestBinarySerializer(), new BattleRequestController(), this)},
+            {1003, new BattleRequestHandler(new BattleOfferResultBinarySerializer(), new BattleRequestController(), this)},
+            {1004, new BattleRequestHandler(new CancelBattleBinarySerializer(), new BattleRequestController(), this)},
             {2005, new WagerHandler(new WagerBattleRequestBinarySerializer(), new WagerController(), this)},
             {2007, new WagerHandler(new WagerCancelBattleBinarySerializer(), new WagerController(), this)}
         };
